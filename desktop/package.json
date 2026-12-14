@@ -1,0 +1,29 @@
+{
+  "name": "gameroute-desktop",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "desktop": "npm run build && cargo run --locked --manifest-path src-tauri/Cargo.toml",
+    "release": "npm run build && cargo build --locked --release --manifest-path src-tauri/Cargo.toml",
+    "build:preview": "vite build --mode preview",
+    "test": "npm run build:preview && playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.6",
+    "@tauri-apps/api": "^2.8.0",
+    "lucide-react": "0.544.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.5",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

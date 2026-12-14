@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=GameRoute
+GenericName=Connection monitor
+Comment=Compare latency, jitter and probe loss across game servers
+Exec=/usr/bin/gameroute-desktop
+Icon=dev.gameroute.desktop
+Terminal=false
+Categories=Network;
+Keywords=ping;latency;jitter;gaming;

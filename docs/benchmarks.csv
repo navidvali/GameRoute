@@ -1,0 +1,6 @@
+operation,samples,operations_per_sample,median_us,p95_us
+rolling_20,31,5000,0.270,0.388
+report_600,31,100,11.208,13.110
+save_8x600,31,1,8059.051,11849.891
+list_last_10,31,5,187.825,255.172
+read_8x600,31,1,533.223,658.500

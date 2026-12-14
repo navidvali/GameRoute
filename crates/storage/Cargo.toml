@@ -1,0 +1,13 @@
+[package]
+name = "gameroute-storage"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gameroute-core = { path = "../core" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[[bench]]
+name = "session"
+harness = false

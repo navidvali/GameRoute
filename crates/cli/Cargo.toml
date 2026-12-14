@@ -1,0 +1,11 @@
+[package]
+name = "gameroute"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+gameroute-core = { path = "../core" }
+clap = { version = "4.5", features = ["derive"] }
+ctrlc = "3.4"
+gameroute-storage = { path = "../storage" }

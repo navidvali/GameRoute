@@ -1,0 +1,127 @@
+name: GameRoute release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: stable
+  PYTHONUTF8: '1'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/package.py version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev desktop-file-utils
+      - name: Locate NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $exe)) { choco install nsis -y --no-progress }
+          if (!(Test-Path $exe)) { throw 'NSIS compiler not found' }
+          "MAKENSIS=$exe" >> $env:GITHUB_ENV
+      - run: rustup update stable --no-self-update
+      - run: rustup component add rust-docs
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release -p gameroute
+      - run: npm ci --prefix desktop
+      - run: npm --prefix desktop run build
+      - name: Check browser demo
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+      - run: cargo test --locked --release --manifest-path desktop/src-tauri/Cargo.toml
+      - run: cargo build --locked --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Package Linux and source files
+        if: runner.os == 'Linux'
+        env:
+          DEB_MAINTAINER: ${{ vars.DEB_MAINTAINER }}
+        run: |
+          python scripts/package.py linux
+          dpkg-deb -x release/*.deb "$RUNNER_TEMP/debcheck"
+          "$RUNNER_TEMP/debcheck/usr/bin/gameroute" demo --compare --no-history
+          python scripts/package.py source
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        run: python scripts/package.py windows
+      - name: Test Windows install, demo and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 3
+        run: ./scripts/smoke-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}
+          path: release/
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: release
+      - name: Check the complete download set
+        run: |
+          python3 scripts/package.py checksums
+          cd release
+          sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameRoute-downloads
+          path: release/
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameRoute-downloads
+          path: release
+      - name: Create a draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
+            --title "GameRoute $GITHUB_REF_NAME" --notes-file docs/launch/RELEASE.md
