@@ -1,3 +1,5 @@
+<p align="center" dir="ltr"><strong>English · Full guide</strong>　<a href="README.fa.md"><kbd>　فارسی · راهنمای ساده　</kbd></a></p>
+
 <p align="center"><img src="desktop/src-tauri/icons/icon.png" width="82" alt=""></p>
 
 <h1 align="center">GameRoute</h1>
